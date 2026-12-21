@@ -49,9 +49,13 @@ download.annot.file <- function(url,max.retries = 5, retry.delay = 10,alternativ
 download.tabular.data <- function(url, header="auto",skip=0,alternative.url=NULL)
 {
   file <- download.annot.file(url,alternative.url=alternative.url)
-  tabular.data <- fread(file,header=header,data.table=F,showProgress=F,skip=skip)
-  tabular.data[tabular.data==""] <- NA
-  file.remove(file)
+  if(file.exists(file)){
+    tabular.data <- fread(file,header=header,data.table=F,showProgress=F,skip=skip)
+    tabular.data[tabular.data==""] <- NA
+    file.remove(file)
+  } else {
+    tabular.data <- data.frame()
+  }
   return(tabular.data)
 }
 
@@ -160,7 +164,7 @@ query.ncbi.discontinued.data <- function(ncbi.archive.data)
   #Fill information about discontinued ids
   set_entrez_key("b32dfed41d4aab5892c80e46e26d10341108")
   Sys.getenv("ENTREZ_KEY")
-  num.requests <- 300
+  num.requests <- 100
   for(i in seq(1,length(list.discontinued.ids),num.requests)){
     end.index <- min(length(list.discontinued.ids),i+num.requests-1)
     current.ids <- list.discontinued.ids[i:end.index]
@@ -294,4 +298,53 @@ retrieve.maizegdb.data <- function(url)
     }
   }
   return(maizegdb.data)
+}
+
+retrieve.aureowiki.data <- function(url)
+{
+  cols <- c("panlocus","symbol", "synonym", "product", "geneBioCyc")
+  resp <- request(list.species.urls$speciesdb) |>
+    req_user_agent("Geneslator data pipeline (knowmics-lab, UniCT)") |>
+    req_body_form(
+      "gsiStrainSelection[]"  = "NCTC8325:0",
+      "gsiColumnSelection[]"  = cols,
+      includeLinesWithoutData = "1",
+      download_token_hidden_field = "1",
+      button = "Download as Text (.tsv)",
+      .multi = "explode"
+    ) |>
+    req_retry(max_tries = 3) |>
+    req_perform()
+  stopifnot(resp_status(resp) == 200,
+            !grepl("html", resp_content_type(resp), ignore.case = TRUE))
+  txt <- resp_body_string(resp)
+  aureowiki.data <- read_tsv(I(txt), na = c("", "-"), col_types = cols(.default = "c"))
+  aureowiki.data <- as.data.frame(aureowiki.data)
+  return(aureowiki.data)
+}
+
+retrieve.go.proteomes.file <- function(url,species.taxid)
+{
+  req <- function(u, m = "GET") request(u) |> req_method(m) |>
+    req_user_agent("Geneslator data pipeline (knowmics-lab, UniCT)") |>
+    req_timeout(300) |>
+    req_retry(max_tries = 6, retry_on_failure = TRUE, backoff = \(i) min(5 * 2^(i - 1), 60)) |>
+    req_error(is_error = \(r) FALSE)
+  page <- resp_body_string(req_perform(req(url)))
+  dirs <- regmatches(page, gregexpr('(?<=href=")[0-9]{8}(?=/")', page, perl = TRUE))[[1]]
+  dirs <- sort(dirs, decreasing = TRUE)
+  for (d in dirs) {
+    r <- req_perform(req(paste0(url, d, "/proteome2taxid")))
+    if (resp_status(r) != 200) next
+    p2t <- read_tsv(I(resp_body_string(r)), col_names = c("name", "taxid", "file"), col_types = "ccc")
+    f <- p2t$file[p2t$taxid %in% species.taxid]
+    if (length(f) == 0) next
+    if(species.taxid==3708){
+      f <- f[grepl("Rape",f)]
+    }
+    stopifnot(length(f) == 1)
+    go.file <- paste0(url, d, "/", f, ".gz")
+    if (resp_status(req_perform(req(go.file, "HEAD"))) == 200) break
+  }
+  return(go.file)
 }

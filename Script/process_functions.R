@@ -191,6 +191,10 @@ process.ensembl.data <- function(ensembl.data,speciesdb.name,ncbi.data,hcop.data
       paste0(substr(ensembl.data$ENSEMBL,1,1),tolower(substr(ensembl.data$ENSEMBL,2,nchar(ensembl.data$ENSEMBL)))),
       ensembl.data$ENSEMBL)
   }
+  #Fix Ensembl IDs in BlackCottonwood
+  if(species=="BlackCottonwood"){
+    ensembl.data$ENSEMBL <- gsub("\\.v[0-9].*$","",ensembl.data$ENSEMBL)
+  }
   map.ens.ids.to.symbol <- map.keys.to.values(ncbi.data,ensembl.data$ENSEMBL,"SYMBOL","ENSEMBL NCBI")
   colnames(map.ens.ids.to.symbol) <- c("ENSEMBL","ALIAS NCBI")
   ensembl.data <- merge(ensembl.data,map.ens.ids.to.symbol,all.x=T)
@@ -259,6 +263,18 @@ process.ensembl.data <- function(ensembl.data,speciesdb.name,ncbi.data,hcop.data
   if(species=="Arabidopsis"){
     ensembl.data[is.na(ensembl.data$SYMBOL) & ensembl.data$ENSEMBL %in% list.ncbi.symbols,"SYMBOL"] <- ensembl.data[is.na(ensembl.data$SYMBOL) & ensembl.data$ENSEMBL %in% list.ncbi.symbols,"ENSEMBL"]
     ensembl.data[!is.na(ensembl.data$SYMBOL) & startsWith(ensembl.data$SYMBOL,"ath-"),"SYMBOL"] <- gsub("ath-","",ensembl.data[!is.na(ensembl.data$SYMBOL) & startsWith(ensembl.data$SYMBOL,"ath-"),"SYMBOL"])
+  }
+  if(species=="TurquoiseKillifish"){
+    sel.mask <- !is.na(ensembl.data$SYMBOL) & ensembl.data$SYMBOL==toupper(ensembl.data$SYMBOL) & 
+      !grepl(".*\\.",ensembl.data$SYMBOL) & !startsWith(ensembl.data$SYMBOL,"LOC") & 
+      !startsWith(ensembl.data$SYMBOL,"OTTDARG")
+    ensembl.data[sel.mask,"SYMBOL"] <- tolower(ensembl.data[sel.mask,"SYMBOL"])
+  }
+  if(species=="TropicalClawedFrog"){
+    sel.mask <- !is.na(ensembl.data$SYMBOL) & ensembl.data$SYMBOL==toupper(ensembl.data$SYMBOL) & 
+      !grepl(".*\\.",ensembl.data$SYMBOL) & !startsWith(ensembl.data$SYMBOL,"LOC") & 
+      !startsWith(ensembl.data$SYMBOL,"XB") & !startsWith(ensembl.data$SYMBOL,"MGC")
+    ensembl.data[sel.mask,"SYMBOL"] <- tolower(ensembl.data[sel.mask,"SYMBOL"])
   }
   if(is.null(speciesdb.name)){
     ensembl.data$ENSEMBL <- gsub("gene-","",ensembl.data$ENSEMBL)
@@ -337,17 +353,24 @@ process.ensembl.grch37.data <- function(ensembl.archive.data)
 
 process.uniprot.data <- function(uniprot.data,species,speciesdb.name)
 {
-  col.pattern <- "^Gene_Name$|^GeneID$|^Ensembl$|^EnsemblGenome$"
+  #Replace VEuPathDB and BioCyc columns with the name of the subDB
+  sub.db.names <- sub(":.*$","",uniprot.data[uniprot.data$V2 %in% c("BioCyc","VEuPathDB"),"V3"])
+  uniprot.data[uniprot.data$V2 %in% c("BioCyc","VEuPathDB"),"V2"] <- sub.db.names
+  uniprot.data[uniprot.data$V2 %in% unique(sub.db.names),"V3"] <- sub("^.*:","",uniprot.data[uniprot.data$V2 %in% unique(sub.db.names),"V3"])
+  #Filter requested columns
+  col.pattern <- "^Gene_Name$|^GeneID$|^Ensembl$|^EnsemblGenome$|^Ensembl_PRO$|"
+  col.pattern <- paste0(col.pattern,"^EnsemblGenome_PRO$|^Ensembl_TRS$|^EnsemblGenome_TRS$|^RefSeq$|^RefSeq_NT$")
   if(!is.null(speciesdb.name)){
     col.pattern <- paste0(col.pattern,"|",paste0(paste0("^",speciesdb.name,"$"),collapse="|"))
   }
-  if(species %in% c("SocialAmoeba","AfricanMalariaMosquito","MalariaParasite")){
-    col.pattern <- paste0(col.pattern,"|^VEuPathDB$")
-  }
   uniprot.data <- uniprot.data[grep(col.pattern,uniprot.data$V2,ignore.case=T),c("V1","V2","V3")]
-  if("VEuPathDB" %in% uniprot.data$V2){
-    uniprot.data[uniprot.data$V2=="VEuPathDB","V3"] <- sub(paste0(speciesdb.name[1],":"),"",uniprot.data[uniprot.data$V2=="VEuPathDB","V3"],ignore.case=T)
-    uniprot.data[uniprot.data$V2=="VEuPathDB","V2"] <- speciesdb.name[1]
+  #Remove version from Ensembl gene IDs and RefSeq IDs
+  uniprot.data$V3 <- ifelse(startsWith(uniprot.data$V3,"ENS"),sub("\\.[0-9]+$","",uniprot.data$V3),uniprot.data$V3)
+  if(species=="BlackCottonwood"){
+    uniprot.data$V3 <- ifelse(startsWith(uniprot.data$V2,"EnsemblGenome"),sub("\\.v[0-9].*$","",uniprot.data$V3),uniprot.data$V3)
+  }
+  if("RefSeq" %in% uniprot.data$V2 || "RefSeq_NT" %in% uniprot.data$V2){
+    uniprot.data[startsWith(uniprot.data$V2,"RefSeq"),"V3"] <- sub("\\.[0-9]+$","",uniprot.data[startsWith(uniprot.data$V2,"RefSeq"),"V3"])
   }
   uniprot.data <- as.data.frame(pivot_wider(uniprot.data, names_from = V2, values_from = V3, 
                   values_fn = ~ paste(.x, collapse = "|")))
@@ -355,10 +378,27 @@ process.uniprot.data <- function(uniprot.data,species,speciesdb.name)
   colnames(uniprot.data)[colnames(uniprot.data) %in% c("Ensembl","EnsemblGenome")] <- "ENSEMBL"
   colnames(uniprot.data)[colnames(uniprot.data)=="GeneID"] <- "ENTREZID"
   colnames(uniprot.data)[colnames(uniprot.data)=="Gene_Name"] <- "SYMBOL"
+  colnames(uniprot.data)[colnames(uniprot.data) %in% c("Ensembl_PRO","EnsemblGenome_PRO")] <- "ENSEMBLPROT"
+  colnames(uniprot.data)[colnames(uniprot.data) %in% c("Ensembl_TRS","EnsemblGenome_TRS")] <- "ENSEMBLTRANS"
+  colnames(uniprot.data)[colnames(uniprot.data)=="RefSeq_NT"] <- "REFSEQTRANS"
+  colnames(uniprot.data)[colnames(uniprot.data)=="RefSeq"] <- "REFSEQPROT"
   colnames(uniprot.data) <- toupper(colnames(uniprot.data))
+  if(species=="TurquoiseKillifish"){
+    sel.mask <- !is.na(uniprot.data$SYMBOL) & uniprot.data$SYMBOL==toupper(uniprot.data$SYMBOL) & 
+      !grepl(".*\\.",uniprot.data$SYMBOL) & !startsWith(uniprot.data$SYMBOL,"LOC") & 
+      !startsWith(uniprot.data$SYMBOL,"OTTDARG")
+    uniprot.data[sel.mask,"SYMBOL"] <- tolower(uniprot.data[sel.mask,"SYMBOL"])
+  }
+  if(species=="TropicalClawedFrog"){
+    sel.mask <- !is.na(uniprot.data$SYMBOL) & uniprot.data$SYMBOL==toupper(uniprot.data$SYMBOL) & 
+      !grepl(".*\\.",uniprot.data$SYMBOL) & !startsWith(uniprot.data$SYMBOL,"LOC") & 
+      !startsWith(uniprot.data$SYMBOL,"XB") & !startsWith(uniprot.data$SYMBOL,"MGC")
+    uniprot.data[sel.mask,"SYMBOL"] <- tolower(uniprot.data[sel.mask,"SYMBOL"])
+  }
   if("ENSEMBL" %in% colnames(uniprot.data)){
     uniprot.data <- uniprot.data %>% separate_rows(all_of(c("ENSEMBL")),sep="\\|")
-    uniprot.data$ENSEMBL <- ifelse(is.na(uniprot.data$ENSEMBL),NA,sub("\\.[0-9]+$","",uniprot.data$ENSEMBL))
+    uniprot.data$ENSEMBL <- ifelse(is.na(uniprot.data$ENSEMBL),NA,ifelse(startsWith(uniprot.data$ENSEMBL,"ENS"),
+                              sub("\\.[0-9]+$","",uniprot.data$ENSEMBL),uniprot.data$ENSEMBL))
   } else {
     uniprot.data$ENSEMBL <- NA
   }
@@ -415,6 +455,12 @@ process.speciesdb.data <- function(speciesdb.data,species)
     speciesdb.data <- process.maizegdb.data(speciesdb.data)
   } else if(species=="SocialAmoeba"){
     speciesdb.data <- process.dictybase.data(speciesdb.data)
+  } else if(species=="Candida"){
+    speciesdb.data <- process.cgd.data(speciesdb.data)
+  } else if(species=="GoldenStaph"){
+    speciesdb.data <- process.aureowiki.data(speciesdb.data)
+  } else if(species=="BlackCottonwood"){
+    speciesdb.data <- process.pgnc.data(speciesdb.data)
   }
   return(speciesdb.data)
 }
@@ -781,6 +827,65 @@ process.dictybase.data <- function(speciesdb.data)
   return(speciesdb.data)
 }
 
+process.cgd.data <- function(speciesdb.data)
+{
+  colnames(speciesdb.data) <- c("CGD SPECIAL","ENTREZID SPECIAL")
+  speciesdb.data <- speciesdb.data %>% group_by(`ENTREZID SPECIAL`) %>% summarise(across(everything(),function(x){
+    unique.info <- unique(unlist(strsplit(as.character(x),"\\|")))
+    res <- paste0(unique.info[!is.na(unique.info)],collapse="|")
+    ifelse(res=="",NA,res)
+  }))
+  return(speciesdb.data)
+}
+
+process.aureowiki.data <- function(speciesdb.data)
+{
+  speciesdb.data <- speciesdb.data[!is.na(speciesdb.data$symbol),]
+  speciesdb.data$synonym <- apply(speciesdb.data,1,function(row){
+    if(is.na(row[["synonym"]])){
+      row[["symbol"]]
+    } else {
+      list.ids <- unique(c(strsplit(row[["synonym"]],"; ")[[1]],row[["symbol"]]))
+      paste0(list.ids,collapse = "|")
+    }
+  })
+  speciesdb.data <- speciesdb.data[,c("symbol","synonym","product","BioCyc","pan locus tag")]
+  colnames(speciesdb.data) <- c("SYMBOL","ALIAS SPECIAL","GENENAME SPECIAL","BIOCYC SPECIAL","AUREOWIKI SPECIAL")
+  speciesdb.data <- speciesdb.data %>% group_by(SYMBOL) %>% summarise(across(everything(),function(x){
+    unique.info <- unique(unlist(strsplit(as.character(x),"\\|")))
+    res <- paste0(unique.info[!is.na(unique.info)],collapse="|")
+    ifelse(res=="",NA,res)
+  }))
+  return(speciesdb.data)
+}
+
+process.pgnc.data <- function(speciesdb.data)
+{
+  #Create gene annotation table
+  speciesdb.data <- do.call(rbind, lapply(speciesdb.data, function(rec) {
+    data.frame("SYMBOL"=ifelse(is.null(rec$gene_symbol_string),NA,rec$gene_symbol_string),
+               "ALIAS SPECIAL"=ifelse(is.null(rec$alias_gene_symbol_string),NA,rec$alias_gene_symbol_string),
+               "GENETYPE SPECIAL"=ifelse(is.null(rec$locus_type),NA,rec$locus_type),
+               "GENENAME SPECIAL"=ifelse(is.null(rec$gene_name_string),NA,rec$gene_name_string),
+               "ENSEMBL SPECIAL"=ifelse(is.null(rec$primary_id),NA,rec$primary_id),
+               "PGNC SPECIAL"=ifelse(is.null(rec$pgnc_id),NA,rec$pgnc_id),check.names = F)
+  }))
+  speciesdb.data$`ALIAS SPECIAL` <- apply(speciesdb.data,1,function(row){
+    if(is.na(row[["ALIAS SPECIAL"]])){
+      row[["SYMBOL"]]
+    } else {
+      list.ids <- unique(c(strsplit(row[["ALIAS SPECIAL"]],"; ")[[1]],row[["SYMBOL"]]))
+      paste0(list.ids,collapse = "|")
+    }
+  })
+  speciesdb.data <- speciesdb.data %>% group_by(SYMBOL) %>% summarise(across(everything(),function(x){
+    unique.info <- unique(unlist(strsplit(as.character(x),"\\|")))
+    res <- paste0(unique.info[!is.na(unique.info)],collapse="|")
+    ifelse(res=="",NA,res)
+  }))
+  return(speciesdb.data)
+}
+
 process.ncbi.orthologs.data <- function(global.ncbi.orthologs,species.taxid,taxonomy.table,annotation.data.list)
 {
   #Filter data about the requested species
@@ -806,7 +911,23 @@ process.ensembl.orthologs.data <- function(ensembl.orthologs,species.taxid,taxon
   colnames(ensembl.orthologs) <- c("GeneID","Other_tax_id","Other_GeneID")
   #Check ensembl ids
   ensembl.orthologs$GeneID <- gsub("gene-","",ensembl.orthologs$GeneID)
+  if(species=="Rice"){
+    ensembl.orthologs$GeneID <- ifelse(startsWith(ensembl.orthologs$GeneID,"OS"),
+                                   paste0(substr(ensembl.orthologs$GeneID,1,1),tolower(substr(ensembl.orthologs$GeneID,2,nchar(ensembl.orthologs$GeneID)))),
+                                   ensembl.orthologs$GeneID)
+  }
+  if(species=="BlackCottonwood"){
+    ensembl.orthologs$GeneID <- gsub("\\.v[0-9].*$","",ensembl.orthologs$GeneID)
+  }
   ensembl.orthologs$Other_GeneID <- gsub("gene-","",ensembl.orthologs$Other_GeneID)
+  ensembl.orthologs$Other_GeneID <- ifelse(ensembl.orthologs$Other_tax_id==39947,
+                                       ifelse(startsWith(ensembl.orthologs$Other_GeneID,"OS"),
+                                       paste0(substr(ensembl.orthologs$Other_GeneID,1,1),tolower(substr(ensembl.orthologs$Other_GeneID,2,nchar(ensembl.orthologs$Other_GeneID)))),
+                                       ensembl.orthologs$Other_GeneID),
+                                    ensembl.orthologs$Other_GeneID)
+  ensembl.orthologs$Other_GeneID <- ifelse(ensembl.orthologs$Other_tax_id==3694,
+                                      gsub("\\.v[0-9].*$","",ensembl.orthologs$Other_GeneID),
+                                      ensembl.orthologs$Other_GeneID)
   #Map ids to gene symbols
   ensembl.orthologs <- map.ortho.ids.to.symbol(annotation.data.list,ensembl.orthologs,species.taxid,taxonomy.table,"ENSEMBL")
   #Reshape orthology data with one column for each species
@@ -850,7 +971,11 @@ process.hcop.data <- function(global.hgnc.orthologs, human.taxid)
     global.hgnc.orthologs$ortholog_species_ensembl_gene,global.hgnc.orthologs$ortholog_species_entrez_gene)
   #Take only relevant columns for the analysis
   global.hgnc.orthologs <- global.hgnc.orthologs[,c("human_entrez_gene","ortholog_species","ortholog_species_entrez_gene")]
-  global.hgnc.orthologs[["Human_tax_id"]] <- human.taxid
+  if(nrow(global.hgnc.orthologs)>0){
+    global.hgnc.orthologs[["Human_tax_id"]] <- human.taxid
+  } else {
+    global.hgnc.orthologs[["Human_tax_id"]] <- integer(0)
+  }
   colnames(global.hgnc.orthologs) <- c("Human_geneid","Species1_taxid","Species1_geneid","Human_taxid")
   #Get Human-other species orthologs data
   human.hgnc.orthologs <- global.hgnc.orthologs[,c("Human_taxid","Human_geneid","Species1_taxid","Species1_geneid")]
@@ -1005,6 +1130,9 @@ process.reactome.data <- function(reactome.data,annotation.data.list,species)
   reactome.data.ens <- reactome.data.ens[,c(1,2,4)]
   reactome.data.ens <- unique(reactome.data.ens)
   colnames(reactome.data.ens) <- c("ENSEMBL","REACTOMEPATH ENSEMBL","REACTOMEPATHNAME ENSEMBL")
+  if(species=="BlackCottonwood"){
+    reactome.data.ens$ENSEMBL <- gsub("\\.v[0-9].*$","",reactome.data.ens$ENSEMBL)
+  }
   reactome.data.ens <- reactome.data.ens %>% group_by(ENSEMBL) %>% summarise(across(everything(),function(x){
     res <- paste0(as.character(x),collapse="|")
     ifelse(res=="",NA,res)

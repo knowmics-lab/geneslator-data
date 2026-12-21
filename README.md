@@ -26,7 +26,7 @@ Rscript build_geneslator_data.R --folder AnnotFiles --saveTxt
 
 ![Geneslator's workflow](https://github.com/user-attachments/assets/f6c741a6-0bed-4c3b-b04b-4620f2940b71)
 
-Currently, annotation databases have been built for the following organisms: 
+Currently, annotation databases have been built for the following 39 organisms: 
 
 - *Anopheles gambiae* (African Malaria Mosquito)
 - *Apis mellifera* (Honey Bee)
@@ -35,6 +35,7 @@ Currently, annotation databases have been built for the following organisms:
 - *Brassica napus* (Rapeseed)
 - *Brassica oleracea* (Cabbage)
 - *Caenorhabditis elegans* (Worm)
+- *Candida albicans* (Candida)
 - *Canis lupus familiaris* (Dog)
 - *Danio rerio* (Zebrafish)
 - *Dictyostelium discoideum* (Social Amoeba)
@@ -43,18 +44,25 @@ Currently, annotation databases have been built for the following organisms:
 - *Escherichia coli K12 MG1655* (Ecoli K12)
 - *Gallus gallus* (Chicken)
 - *Homo sapiens* (Human)
+- *Hordeum vulgare* (Barley)
 - *Lupinus angustifolius* (Blue Lupin)
 - *Macaca mulatta* (Macaque)
 - *Mus musculus* (Mouse)
+- *Mycobacterium tuberculosis H37Rv* (Koch Bacillus)
+- *Nothobranchius furzeri* (Turquoise Killifish)
 - *Oryza sativa* (Rice)
 - *Pan troglodytes* (Chimpanzee)
 - *Phaseolus vulgaris* (Common Bean)
 - *Plasmodium falciparum 3D7* (Malaria Parasite)
+- *Populus trichocarpa* (Black Cottonwood)
+- *Pseudomonas aeruginosa PAO1* (Pseudomonas)
 - *Rattus norvegicus* (Rat)
 - *Saccharomyces cerevisiae* (Yeast)
 - *Schizosaccharomyces pombe* (Fission Yeast)
 - *Solanum lycopersicum* (Tomato)
+- *Staphylococcus aureus NCTC 8325* (Golden Staph)
 - *Sus scrofa* (Pig)
+- *Taeniopygia guttata* (Zebra Finch)
 - *Vitis vinifera* (Grapevine)
 - *Xenopus laevis* (African Clawed Frog)
 - *Xenopus tropicalis* (Tropical Clawed Frog)

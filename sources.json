@@ -101,7 +101,7 @@
       "taxid": [3712,109376],
       "kegg_code": "boe",
       "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Plants/All_Plants.gene_info.gz",
-      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/435602.B_oleracea_var_oleracea.goa"
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
     },
     {
       "species": "Rapeseed",
@@ -109,7 +109,7 @@
       "taxid": 3708,
       "kegg_code": "bna",
       "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Plants/All_Plants.gene_info.gz",
-      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/388940.B_napus_Rape.goa"
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
     },
     {
       "species": "Tomato",
@@ -133,7 +133,7 @@
       "taxid": 3871,
       "kegg_code": "lang",
       "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Plants/All_Plants.gene_info.gz",
-      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/4101492.L_angustifolius_Narrow-leaved_blue_lupine.goa"
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
     },
     {
       "species": "CommonBean",
@@ -141,7 +141,7 @@
       "taxid": 3885,
       "kegg_code": "pvu",
       "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Plants/All_Plants.gene_info.gz",
-      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/29213.P_vulgaris_Negro_Jamapa.goa"
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
     },
     {
       "species": "Macaque",
@@ -161,7 +161,7 @@
       "speciesdb_name": "BEEBASE",
       "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Invertebrates/All_Invertebrates.gene_info.gz",
       "speciesdb": "https://data.elsiklab.missouri.edu/downloads/hgd/gene_gff3/refseq",
-      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/4859278.A_mellifera.goa"
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
     },
     {
       "species": "AfricanClawedFrog",
@@ -309,6 +309,79 @@
       "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Mammalia/All_Mammalia.gene_info.gz",
       "speciesdb": "https://storage.googleapis.com/public-download-files/vgnc/tsv/all/all_vgnc_gene_set_All.tsv",
       "go": "https://current.geneontology.org/annotations/gaf/HORSE-uniprot.gaf.gz"
+    },
+    {
+      "species": "Candida",
+      "official_name": "Candida albicans",
+      "taxid": 237561,
+      "kegg_code": "cal",
+      "speciesdb_name": ["FUNGIDB","CGD"],
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Fungi/All_Fungi.gene_info.gz",
+      "speciesdb": "https://www.candidagenome.org/download/External_id_mappings/CGDID_2_GeneID.tab.gz",
+      "go": "https://current.geneontology.org/annotations/gaf/CANAL-uniprot.gaf.gz"
+    },
+    {
+      "species": "ZebraFinch",
+      "official_name": "Taeniopygia guttata",
+      "taxid": 59729,
+      "kegg_code": "tgu",
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Non-mammalian_vertebrates/All_Non-mammalian_vertebrates.gene_info.gz",
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
+    },
+    {
+      "species": "Barley",
+      "official_name": "Hordeum vulgare",
+      "taxid": 112509,
+      "kegg_code": "hvg",
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Plants/All_Plants.gene_info.gz",
+      "go": "https://current.geneontology.org/annotations/gaf/HORVV-uniprot.gaf.gz"
+    },
+    {
+      "species": "Pseudomonas",
+      "official_name": "Pseudomonas aeruginosa PAO1",
+      "taxid": 208964,
+      "kegg_code": "pae",
+      "speciesdb_name": ["PAER208964","PSEUDOCAP"],
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Archaea_Bacteria/Pseudomonas_aeruginosa_PAO1.gene_info.gz",
+      "speciesdb": "https://www.pseudomonas.com/downloads/pseudomonas/pgd_r_22_1/Pseudomonas_aeruginosa_PAO1_107/Pseudomonas_aeruginosa_PAO1_107.csv.gz",
+      "go": "https://current.geneontology.org/annotations/gaf/PSEAE-uniprot.gaf.gz"
+    },
+    {
+      "species": "GoldenStaph",
+      "official_name": "Staphylococcus aureus NCTC 8325",
+      "taxid": 93061,
+      "kegg_code": "sao",
+      "speciesdb_name": ["BIOCYC","AUREOWIKI"],
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Archaea_Bacteria/All_Archaea_Bacteria.gene_info.gz",
+      "speciesdb": "https://aureowiki.med.uni-greifswald.de/extensions/AureoDownload/download.php",
+      "go": "https://current.geneontology.org/annotations/gaf/STAA8-uniprot.gaf.gz"
+    },
+    {
+      "species": "BlackCottonwood",
+      "official_name": "Populus trichocarpa",
+      "taxid": 3694,
+      "kegg_code": "pop",
+      "speciesdb_name": "PGNC",
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Plants/All_Plants.gene_info.gz",
+      "speciesdb": "https://github.com/PGNC-Plant-Gene-Nomenclature-Committee/Downloads/raw/refs/heads/main/pgnc-complete-set.json",
+      "go": "https://current.geneontology.org/annotations/gaf/POPTR-uniprot.gaf.gz"
+    },
+    {
+      "species": "KochBacillus",
+      "official_name": "Mycobacterium tuberculosis H37Rv",
+      "taxid": 83332,
+      "kegg_code": "mtu",
+      "speciesdb_name": "TUBERCULIST",
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Archaea_Bacteria/All_Archaea_Bacteria.gene_info.gz",
+      "go": "https://current.geneontology.org/annotations/gaf/MYCTU-uniprot.gaf.gz"
+    },
+    {
+      "species": "TurquoiseKillifish",
+      "official_name": "Nothobranchius furzeri",
+      "taxid": 105023,
+      "kegg_code": "nfu",
+      "ncbi_current": "https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Non-mammalian_vertebrates/All_Non-mammalian_vertebrates.gene_info.gz",
+      "go": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/"
     }
   ]
 }

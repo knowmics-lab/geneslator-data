@@ -15,7 +15,8 @@ source(file.path(script.dir, "merge_functions.R"))
 #Load required packages
 ensure.packages(
   cran.pkgs = c("data.table","jsonlite","curl","zen4R","rvest","R.utils","ontologyIndex",
-                "rentrez","xml2","purrr","dplyr","tidyr","optparse","DBI","RSQLite","stringdist"),
+                "rentrez","xml2","purrr","dplyr","tidyr","optparse","DBI","RSQLite","stringdist",
+                "httr2","readr"),
   bioc.pkgs = c("rtracklayer","rWikiPathways","AnnotationForge")
 )
 
@@ -191,7 +192,7 @@ for(species in list.species){
       list.filters <- c("gene","ncRNA_gene","tRNA_gene","snoRNA_gene","transposable_element_gene","pseudogene",
                         "telomerase_RNA_gene","snRNA_gene","rRNA_gene")
       speciesdb.data <- download.gff.data(list.species.urls$speciesdb,list.tags,list.filters)
-    } else if(species %in% c("Human","Mouse","Rice","SocialAmoeba")){
+    } else if(species %in% c("Human","Mouse","Rice","SocialAmoeba","Candida","Pseudomonas")){
       speciesdb.data <- download.tabular.data(list.species.urls$speciesdb)
     } else if(species=="Rat"){
       speciesdb.data <- download.delim.data(list.species.urls$speciesdb,header=T,comment.character="#")
@@ -204,7 +205,7 @@ for(species in list.species){
       speciesdb.file <- speciesdb.file[1]
       speciesdb.data <- download.delim.data(paste0(list.species.urls$speciesdb,speciesdb.file),
                                             header=F,comment.character="#")
-    } else if(species=="Worm"){
+    } else if(species %in% c("Worm","BlackCottonwood")){
       speciesdb.data <- download.json.data(list.species.urls$speciesdb,"")
     } else if(species=="Arabidopsis"){
       speciesdb.file <- filter.remote.links.json(list.species.urls$speciesdb,"^Araport11_GFF3_genes_transposons.*\\.gff\\.gz$")
@@ -227,9 +228,17 @@ for(species in list.species){
       speciesdb.data <- retrieve.beebase.data(list.species.urls$speciesdb)
     } else if(species=="Maize"){
       speciesdb.data <- retrieve.maizegdb.data(list.species.urls$speciesdb)
+    } else if(species=="GoldenStaph"){
+      speciesdb.data <- retrieve.aureowiki.data(list.species.urls$speciesdb)
     }
     print("Process species-specific DB data...")
-    speciesdb.data <- process.speciesdb.data(speciesdb.data,species)
+    if(class(speciesdb.data)=="list" || nrow(speciesdb.data)>0){
+      speciesdb.data <- process.speciesdb.data(speciesdb.data,species)
+      if(species=="Candida"){
+        speciesdb.data <- merge(speciesdb.data,ncbi.data[,c("SYMBOL","ENTREZID NCBI")],by.x="ENTREZID SPECIAL",by.y="ENTREZID NCBI")
+        speciesdb.data <- speciesdb.data[,c("SYMBOL","CGD SPECIAL")]
+      }
+    }
   } else {
     speciesdb.data <- data.frame()
   }
@@ -373,10 +382,17 @@ for(species in list.species){
   print("Merge orthologs data...")
   orthologs.data <- merge.ortho.databases(ncbi.orthologs,ensembl.orthologs,alliance.orthologs,
     hgnc.orthologs,species.taxid,taxonomy.table)
+  if(ncol(orthologs.data)==1){
+    orthologs.data <- data.frame()
+  }
   
   #-----------GO data-----------------
   print("Download GO data...")
-  go.data <- download.delim.data(list.species.urls$go,header=F,comment.character="!")
+  go.file <- list.species.urls$go
+  if(grepl("proteomes",go.file)){
+    go.file <- retrieve.go.proteomes.file(list.species.urls$go,species.taxid)
+  }
+  go.data <- download.delim.data(go.file,header=F,comment.character="!")
   print("Process GO data...")
   go.data <- process.go.data(go.data,go.dictionary,annotation.data.list,species)
   
@@ -394,7 +410,7 @@ for(species in list.species){
     reactome.data <- list()
   }
   #Species is present in Reactome DB but species name does not match exactly. Perform approximate match
-  if(length(reactome.data)==0 && species %in% c("Dog","MalariaParasite")){
+  if(length(reactome.data)==0 && species %in% c("Dog","MalariaParasite","KochBacillus")){
     reactome.ncbi.species <- unique(reactome.ncbi$V6)
     reactome.ncbi.species <- reactome.ncbi.species[which.min(stringdist(species.scientific.name, 
       reactome.ncbi.species, method = "jw"))]
@@ -523,6 +539,42 @@ for(species in list.species){
   uniprot.table <- as.data.frame(uniprot.table %>% separate_rows(all_of(c("UNIPROT")),sep="\\|"))
   if(nrow(uniprot.table)>0){
     build.package.args$uniprot <- uniprot.table
+  }
+  #REFSEQTRANS
+  if("REFSEQTRANS" %in% colnames(annotation.table)){
+    refseqtrans.table <- annotation.table[,c("GID","REFSEQTRANS")]
+    refseqtrans.table <- refseqtrans.table[!is.na(refseqtrans.table$REFSEQTRANS),]
+    refseqtrans.table <- as.data.frame(refseqtrans.table %>% separate_rows(all_of(c("REFSEQTRANS")),sep="\\|"))
+    if(nrow(refseqtrans.table)>0){
+      build.package.args$refseqtrans <- refseqtrans.table
+    }
+  }
+  #REFSEQPROT
+  if("REFSEQPROT" %in% colnames(annotation.table)){
+    refseqprot.table <- annotation.table[,c("GID","REFSEQPROT")]
+    refseqprot.table <- refseqprot.table[!is.na(refseqprot.table$REFSEQPROT),]
+    refseqprot.table <- as.data.frame(refseqprot.table %>% separate_rows(all_of(c("REFSEQPROT")),sep="\\|"))
+    if(nrow(refseqprot.table)>0){
+      build.package.args$refseqprot <- refseqprot.table
+    }
+  }
+  #ENSEMBLTRANS
+  if("ENSEMBLTRANS" %in% colnames(annotation.table)){
+    ensembltrans.table <- annotation.table[,c("GID","ENSEMBLTRANS")]
+    ensembltrans.table <- ensembltrans.table[!is.na(ensembltrans.table$ENSEMBLTRANS),]
+    ensembltrans.table <- as.data.frame(ensembltrans.table %>% separate_rows(all_of(c("ENSEMBLTRANS")),sep="\\|"))
+    if(nrow(ensembltrans.table)>0){
+      build.package.args$ensembltrans <- ensembltrans.table
+    }
+  }
+  #ENSEMBLPROT
+  if("ENSEMBLPROT" %in% colnames(annotation.table)){
+    ensemblprot.table <- annotation.table[,c("GID","ENSEMBLPROT")]
+    ensemblprot.table <- ensemblprot.table[!is.na(ensemblprot.table$ENSEMBLPROT),]
+    ensemblprot.table <- as.data.frame(ensemblprot.table %>% separate_rows(all_of(c("ENSEMBLPROT")),sep="\\|"))
+    if(nrow(ensemblprot.table)>0){
+      build.package.args$ensemblprot <- ensemblprot.table
+    }
   }
   #ORTHOLOGS
   for(other.species in species.url$species){

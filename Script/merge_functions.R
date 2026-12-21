@@ -107,11 +107,35 @@ merge.columns <- function(annotation.data,species,speciesdb.name)
   }
   annotation.data$ENTREZIDOLD <- merge.single.column(annotation.data,"ENTREZIDOLD",single.val=F)
   annotation.data$ENSEMBLOLD <- merge.single.column(annotation.data,"ENSEMBLOLD",single.val=F)
+  if(any(startsWith(colnames(annotation.data),"ENSEMBLPROT"))){
+    annotation.data$ENSEMBLPROT <- merge.single.column(annotation.data,"ENSEMBLPROT",single.val=F)
+  }
+  if(any(startsWith(colnames(annotation.data),"ENSEMBLTRANS"))){
+    annotation.data$ENSEMBLTRANS <- merge.single.column(annotation.data,"ENSEMBLTRANS",single.val=F)
+  }
+  if(any(startsWith(colnames(annotation.data),"REFSEQPROT"))){
+    annotation.data$REFSEQPROT <- merge.single.column(annotation.data,"REFSEQPROT",single.val=F)
+  }
+  if(any(startsWith(colnames(annotation.data),"REFSEQTRANS"))){
+    annotation.data$REFSEQTRANS <- merge.single.column(annotation.data,"REFSEQTRANS",single.val=F)
+  }
   #Select only joined columns
   columns.to.select <- c("SYMBOL","ALIAS","LOCUS","GENETYPE","GENENAME","ENTREZID","ENSEMBL",
                          "ENTREZIDOLD","ENSEMBLOLD")
   if("UNIPROT" %in% colnames(annotation.data)){
     columns.to.select <- c(columns.to.select,"UNIPROT")
+  }
+  if("ENSEMBLTRANS" %in% colnames(annotation.data)){
+    columns.to.select <- c(columns.to.select,"ENSEMBLTRANS")
+  }
+  if("ENSEMBLPROT" %in% colnames(annotation.data)){
+    columns.to.select <- c(columns.to.select,"ENSEMBLPROT")
+  }
+  if("REFSEQTRANS" %in% colnames(annotation.data)){
+    columns.to.select <- c(columns.to.select,"REFSEQTRANS")
+  }
+  if("REFSEQPROT" %in% colnames(annotation.data)){
+    columns.to.select <- c(columns.to.select,"REFSEQPROT")
   }
   if(!is.null(speciesdb.name)){
     columns.to.select <- c(columns.to.select,speciesdb.name)
@@ -250,6 +274,12 @@ merge.databases <- function(ncbi.data,ensembl.data,uniprot.data,speciesdb.data,s
   if("LOCUS" %in% colnames(annotation.data) && species %in% c("Yeast","Arabidopsis")){
     annotation.data$LOCUS <- ifelse(is.na(annotation.data$LOCUS),annotation.data$ENSEMBL,annotation.data$LOCUS)
     annotation.data$LOCUS <- ifelse(is.na(annotation.data$LOCUS),annotation.data$ENSEMBLOLD,annotation.data$LOCUS)
+  }
+  
+  #Fill Ensembl ID with species-specific DB
+  if(species=="Candida"){
+    annotation.data$ENSEMBL <- ifelse(is.na(annotation.data$ENSEMBL),annotation.data$FUNGIDB,annotation.data$ENSEMBL)
+    annotation.data$FUNGIDB <- ifelse(is.na(annotation.data$FUNGIDB),annotation.data$ENSEMBL,annotation.data$FUNGIDB)
   }
   
   #Order annotation data by symbol
